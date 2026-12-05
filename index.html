@@ -30,7 +30,7 @@ img{max-width:100%}
 :root{
   --bg:#EEF1F5; --surface:#FFFFFF; --surface-2:#F2F5F8; --ink:#121C27; --ink-2:#566474; --line:#DAE0E7;
   --accent:#2146D6; --accent-ink:#FFFFFF; --accent-soft:#E2E8FC;
-  --lo:#17805D; --lo-soft:#DCF2E9; --mid:#9A5F0B; --mid-soft:#FBEED2; --hi:#C23232; --hi-soft:#FADFDF; --on:#FFFFFF;
+  --lo:#1B6FC9; --lo-soft:#DCEAFA; --mid:#17805D; --mid-soft:#DCF2E9; --hi:#C23232; --hi-soft:#FADFDF; --on:#FFFFFF;
   --bar:#8793A1;
   --p0:#C3CEDB; --p1:#8DB4B0; --p2:#4F9088; --p3:#2A6B66; --p4:#17494A; --p5:#0C2E30;
   --disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
@@ -40,7 +40,7 @@ img{max-width:100%}
   :root:not([data-theme="light"]){
     --bg:#0E151C; --surface:#17212B; --surface-2:#1F2B37; --ink:#E7EDF3; --ink-2:#98A6B5; --line:#2A3846;
     --accent:#7C9CFF; --accent-ink:#0B1220; --accent-soft:#1F2A4A;
-    --lo:#4CCB9F; --lo-soft:#133428; --mid:#E8AE45; --mid-soft:#3A2B10; --hi:#F37474; --hi-soft:#3D1B1B; --on:#0B1117;
+    --lo:#5DAEF7; --lo-soft:#13304D; --mid:#4CCB9F; --mid-soft:#133428; --hi:#F37474; --hi-soft:#3D1B1B; --on:#0B1117;
     --bar:#6B7B8C;
     --p0:#4A6670; --p1:#5C8A90; --p2:#6FB0AD; --p3:#8FD2C6; --p4:#B5E6DB; --p5:#DDF5EF;
     color-scheme:dark;
@@ -49,7 +49,7 @@ img{max-width:100%}
 :root[data-theme="dark"]{
   --bg:#0E151C; --surface:#17212B; --surface-2:#1F2B37; --ink:#E7EDF3; --ink-2:#98A6B5; --line:#2A3846;
   --accent:#7C9CFF; --accent-ink:#0B1220; --accent-soft:#1F2A4A;
-  --lo:#4CCB9F; --lo-soft:#133428; --mid:#E8AE45; --mid-soft:#3A2B10; --hi:#F37474; --hi-soft:#3D1B1B; --on:#0B1117;
+  --lo:#5DAEF7; --lo-soft:#13304D; --mid:#4CCB9F; --mid-soft:#133428; --hi:#F37474; --hi-soft:#3D1B1B; --on:#0B1117;
   --bar:#6B7B8C;
   --p0:#4A6670; --p1:#5C8A90; --p2:#6FB0AD; --p3:#8FD2C6; --p4:#B5E6DB; --p5:#DDF5EF;
   color-scheme:dark;
@@ -99,6 +99,7 @@ textarea.field{min-height:84px;resize:vertical}
 .bb .sleeve{width:calc(var(--dw,13px)*1);height:calc(var(--dw,13px)*.55);background:var(--bar);border-radius:2px}
 .bb .mid{height:calc(var(--dw,13px)*.55);background:var(--bar)}
 .bb .disc{flex:0 1 var(--dw,13px);min-width:3px;width:var(--dw,13px);margin:0 1px;border-radius:3px}
+.bb.loose .disc{margin:0 3px}
 .bb.nowt{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
 
 /* difficulty */
@@ -128,6 +129,11 @@ textarea.field{min-height:84px;resize:vertical}
 .rt{text-align:right;white-space:nowrap;min-width:44px}
 .rnum{font-family:var(--disp);font-weight:700;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
 .sec-label{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
+
+.today{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.today::-webkit-scrollbar{display:none}
+.today .btn{width:auto;flex:0 0 auto;min-height:48px;padding:0 18px;gap:6px;scroll-snap-align:start;font-variant-numeric:tabular-nums}
+.today .btn small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 
 /* at a glance */
 .ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:8px}
@@ -226,7 +232,8 @@ textarea.field{min-height:84px;resize:vertical}
 (function(){
 'use strict';
 var KEY='pump-log-v1';
-var MAXP=3; /* plates per side */
+var MAXP=3; /* plates per side with a bar */
+var MAXH=6; /* plates held at once with no bar */
 var DEFAULT_TRACKS=['Warm-up','Squats','Chest','Back','Triceps','Biceps','Lunges','Shoulders'];
 var storageOk=true;
 function uid(){return Math.random().toString(36).slice(2,10);}
@@ -254,7 +261,7 @@ function normalise(){
   state.sessions.forEach(function(s){
     s.created=s.created||0;
     s.tracks.forEach(function(t){
-      t.id=t.id||uid();t.plates=t.plates||{};t.note=t.note||'';t.nobar=!!t.nobar;
+      t.id=t.id||uid();t.plates=t.plates||{};t.hold=t.hold||{};t.note=t.note||'';t.nobar=!!t.nobar;
       t.diff=(t.diff==='H'||t.diff==='M'||t.diff==='L')?t.diff:null;t.name=t.name||'Section';
     });
   });
@@ -284,6 +291,7 @@ function sorted(){
 function sessionsOn(date){
   return state.sessions.filter(function(s){return s.date===date;}).sort(function(a,b){return a.created-b.created;});
 }
+function startTime(s){return s.created>0?new Date(s.created).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';}
 function classInfo(s){var a=sessionsOn(s.date);return {i:a.indexOf(s)+1,n:a.length};}
 function getS(id){return state.sessions.find(function(s){return s.id===id;});}
 function prevSession(s){var l=sorted();var i=l.indexOf(s);return i>=0&&i+1<l.length?l[i+1]:null;}
@@ -292,32 +300,36 @@ function lastFor(s,t){
   return p.tracks.find(function(x){return x.id===t.id;})||
     p.tracks.find(function(x){return x.name.trim().toLowerCase()===t.name.trim().toLowerCase();})||null;
 }
+function store(t){return t.nobar?(t.hold||(t.hold={})):(t.plates||(t.plates={}));} /* no bar: weights held one by one; with a bar: plates per side */
+function maxPlates(t){return t.nobar?MAXH:MAXP;}
 function counts(t){
-  return Object.keys(t.plates||{}).map(function(k){return [parseFloat(k),t.plates[k]];}).filter(function(x){return isFinite(x[0])&&x[1]>0;});
+  var m=store(t);
+  return Object.keys(m).map(function(k){return [parseFloat(k),m[k]];}).filter(function(x){return isFinite(x[0])&&x[1]>0;});
 }
 function plateCount(t){return counts(t).reduce(function(a,x){return a+x[1];},0);}
 function perSide(t){return counts(t).reduce(function(a,x){return a+x[0]*x[1];},0);}
-function totalOf(t){return t.nobar?0:perSide(t)*2+(state.settings.bar||0);}
-function totalText(t){var n=totalOf(t);return t.nobar||n<=0?'—':fmt(n);}
-function totalLabel(t){return t.nobar?'No weights':totalText(t)+' '+U();}
-function unitHtml(t){return t.nobar?'':'<span class="unit">'+U()+'</span>';}
+function totalOf(t){return t.nobar?perSide(t):perSide(t)*2+(state.settings.bar||0);}
+function noWt(t){return t.nobar&&perSide(t)<=0;}
+function totalText(t){var n=totalOf(t);return n<=0?'—':fmt(n);}
+function totalLabel(t){return noWt(t)?'No weights':totalText(t)+' '+U()+(t.nobar?' (no bar)':'');}
+function unitHtml(t){return noWt(t)?'':'<span class="unit">'+U()+'</span>';}
 function plateList(t){
   var out=[];
   counts(t).sort(function(a,b){return b[0]-a[0];}).forEach(function(x){for(var i=0;i<x[1];i++)out.push(x[0]);});
   return out;
 }
 function perSideText(t){
-  if(t.nobar)return 'No bar';
   var l=plateList(t);
+  if(t.nobar)return l.length?l.map(fmt).join(' + ')+' · no bar':'No bar';
   if(l.length)return l.map(fmt).join(' + ')+' per side';
   return (state.settings.bar||0)>0?'Bar only':'No plates';
 }
-function loadKey(t){return t.nobar?'none':plateList(t).join(',');}
+function loadKey(t){return (t.nobar?'nb:':'')+plateList(t).join(',');}
 function sameLoad(a,b){return loadKey(a)===loadKey(b);}
 function denoms(t){
   var set={};
   state.settings.plates.forEach(function(n){set[fmt(n)]=n;});
-  if(t)Object.keys(t.plates||{}).forEach(function(k){var n=parseFloat(k);if(n>0)set[fmt(n)]=n;});
+  if(t)Object.keys(store(t)).forEach(function(k){var n=parseFloat(k);if(n>0)set[fmt(n)]=n;});
   return Object.keys(set).map(function(k){return set[k];}).sort(function(a,b){return a-b;});
 }
 function colorVar(d,list){
@@ -326,13 +338,15 @@ function colorVar(d,list){
   return 'var(--p'+rank+')';
 }
 function barbell(t,scale){
-  if(t.nobar)return '<div class="bb nowt" role="img" aria-label="No weights" style="--bbh:'+(64*scale).toFixed(1)+'px">No weights</div>';
+  if(noWt(t))return '<div class="bb nowt" role="img" aria-label="No weights" style="--bbh:'+(64*scale).toFixed(1)+'px">No weights</div>';
   var list=denoms(t);var max=list[list.length-1]||1;
   var plates=plateList(t);
   function disc(d){
     var h=(18+34*(d/max))*scale;
     return '<i class="disc" style="height:'+h.toFixed(1)+'px;background:'+colorVar(d,list)+'"></i>';
   }
+  if(t.nobar) /* loose plates, no bar */
+    return '<div class="bb loose" role="img" aria-label="'+esc(perSideText(t))+'" style="--dw:'+(13*scale).toFixed(1)+'px;--bbh:'+(64*scale).toFixed(1)+'px">'+plates.map(disc).join('')+'</div>';
   var left=plates.slice().reverse().map(disc).join('');
   var right=plates.map(disc).join('');
   var midW=(plates.length?18:64)*scale;
@@ -366,11 +380,11 @@ function top(eyebrow,title){
 }
 
 /* ---------- views ---------- */
-function glRow(t,tag,eff,stale){
+function glRow(t,tag,eff,stale,own){
   var att=tag==='button'?' type="button" data-act="edit" data-tid="'+t.id+'" aria-label="Edit '+esc(t.name)+'"':'';
-  var tot=t.nobar?'<b class="dim">—</b>':'<b>'+totalText(t)+'</b><span class="unit">'+U()+'</span>';
+  var tot=noWt(t)?'<b class="dim">—</b>':'<b>'+totalText(t)+'</b><span class="unit">'+U()+'</span>';
   var d=eff?D[eff]:null;
-  var lab=d?'Last time this felt '+d.name.toLowerCase()+' effort'+(stale?' (weight changed since)':''):'No effort score from last time';
+  var lab=own?(d?'This class felt '+d.name.toLowerCase()+' effort':'Not rated'):(d?'Last time this felt '+d.name.toLowerCase()+' effort'+(stale?' (weight changed since)':''):'No effort score from last time');
   var ic='<span class="pill '+(d?d.cls:'none')+(stale?' stale':'')+'" role="img" aria-label="'+lab+'" title="'+lab+'">'+(eff||'–')+'</span>';
   return '<'+tag+' class="gl-row"'+att+'>'+ic+'<span class="gn"><span class="n">'+esc(t.name)+'</span><span class="s">'+esc(perSideText(t))+'</span></span>'+
     '<span class="gb">'+barbell(t,.5)+'</span><span class="t">'+tot+'</span></'+tag+'>';
@@ -402,9 +416,10 @@ function homeView(){
   return top('Body Pump','Next class')+
     modeBar('home',mode,['With hints'])+
     '<button class="btn" data-act="new">'+(todays.length?'Start another class today':'Start today’s class')+'</button>'+
-    todays.map(function(s,i){
-      return '<button class="btn ghost gap-top" data-act="open" data-sid="'+s.id+'">Open '+(todays.length>1?'class '+(i+1)+' today':'today’s class')+'</button>';
-    }).join('')+
+    (todays.length?'<div class="today" role="group" aria-label="Today’s classes">'+todays.map(function(s,i){
+      var tm=startTime(s);
+      return '<button class="btn ghost" data-act="open" data-sid="'+s.id+'"><small>Open</small>'+(tm||(todays.length>1?'Class '+(i+1):'Today'))+'</button>';
+    }).join('')+'</div>':'')+
     '<div class="sec-label"><span class="eyebrow">Plan from your last class</span><span class="sub">'+esc(dateLabel(last.date))+'</span></div>'+
     '<div class="card rows">'+last.tracks.map(planRow).join('')+'</div>'+
     '<p class="sub" style="margin:10px 2px 0">↑ felt easy, try more · → felt right · ↓ felt hard, try less</p>';
@@ -432,7 +447,7 @@ function trackCard(s,t){
     '<button class="trk-main" data-act="edit" data-tid="'+t.id+'" aria-label="Edit '+esc(t.name)+'">'+
       '<span class="trk-name">'+esc(t.name)+'</span><span class="trk-edit">Edit</span>'+
       '<span class="trk-bb">'+barbell(t,1)+'</span>'+
-      '<span class="trk-tot"><span class="num'+(t.nobar?' dim':'')+'">'+totalText(t)+'</span>'+unitHtml(t)+'<span class="ps">'+esc(perSideText(t))+'</span></span>'+
+      '<span class="trk-tot"><span class="num'+(noWt(t)?' dim':'')+'">'+totalText(t)+'</span>'+unitHtml(t)+'<span class="ps">'+esc(perSideText(t))+'</span></span>'+
     '</button>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     last+diffBtns(t)+'</section>';
@@ -443,7 +458,8 @@ function sessionView(s){
   if(mode==='glance'){
     return '<div class="ghead"><button class="back" data-act="back">‹ Back</button><div style="text-align:right"><span class="eyebrow">'+esc(cls)+'</span><b class="gsub">'+esc(dateLabel(s.date))+'</b></div></div>'+
       modeBar('sess',mode,['Edit & rate'])+
-      '<div class="gl-list" style="--n:'+s.tracks.length+'">'+s.tracks.map(function(t){var lf=lastFor(s,t);return glRow(t,'button',lf?lf.diff:null,!!(lf&&lf.diff&&!sameLoad(lf,t)));}).join('')+'</div>';
+      '<div class="gl-list" style="--n:'+s.tracks.length+'">'+s.tracks.map(function(t){if(tab==='history')return glRow(t,'button',t.diff,false,true); /* history: this class's own rating */
+      var lf=lastFor(s,t);return glRow(t,'button',lf?lf.diff:null,!!(lf&&lf.diff&&!sameLoad(lf,t)));}).join('')+'</div>';
   }
   var rated=s.tracks.filter(function(t){return t.diff;}).length;
   var h='<div class="top"><button class="back" data-act="back">‹ Back</button>'+
@@ -466,11 +482,11 @@ function setupView(){
       ['kg','lb'].map(function(u){return '<button data-act="unit" data-u="'+u+'" class="'+(st.unit===u?'on':'')+'">'+u+'</button>';}).join('')+'</div></div>'+
     '<div class="card"><label class="lbl" for="bar">Bar weight ('+U()+')</label>'+
       '<input id="bar" class="field" inputmode="decimal" data-field="bar" value="'+fmt(st.bar)+'">'+
-      '<p class="msg">Added to every total. A section set to No weights leaves the bar out.</p></div>'+
+      '<p class="msg">Added to every total. A section set to No bar leaves the bar out.</p></div>'+
     '<div class="card"><span class="lbl">Plate sizes ('+U()+', each one)</span><div class="chips">'+
       st.plates.map(function(p){return '<span class="chip">'+fmt(p)+'<button data-act="rmplate" data-d="'+fmt(p)+'" aria-label="Remove '+fmt(p)+' plate">×</button></span>';}).join('')+
       '</div><div class="addrow"><input id="newplate" class="field" inputmode="decimal" placeholder="e.g. 7.5" aria-label="New plate size"><button class="btn" data-act="addplate">Add</button></div>'+
-      '<p class="msg">These are the plates you can tap on in each section, up to '+MAXP+' on each side. Totals count both sides of the bar.</p></div>'+
+      '<p class="msg">These are the plates you can tap on in each section, up to '+MAXP+' on each side. Totals count both sides of the bar. In a No bar section you add the weights you hold one at a time, up to '+MAXH+'.</p></div>'+
     '<div class="card"><span class="lbl">Backup</span>'+
       '<p class="sub" style="margin-bottom:10px">Everything is saved on this phone only. Copy a backup now and then, and paste it back here to restore.</p>'+
       '<button class="btn ghost" data-act="copybackup">Copy backup</button>'+
@@ -494,7 +510,7 @@ function tabsHtml(){
 
 /* ---------- sheet ---------- */
 function plRow(t,d,list,first,full){
-  var key=fmt(d);var c=(t.plates&&t.plates[key])||0;
+  var key=fmt(d);var c=store(t)[key]||0;
   return '<div class="pl'+(first?' first':'')+'"><span class="sw" style="background:'+colorVar(d,list)+'"></span><b>'+key+' '+U()+'</b>'+
     '<div class="step"><button data-act="dec" data-d="'+key+'" aria-label="One less '+key+' plate"'+(c===0?' disabled':'')+'>−</button><span class="n">'+c+'</span>'+
     '<button class="add" data-act="inc" data-d="'+key+'" aria-label="One more '+key+' plate"'+(full?' disabled':'')+'>+</button></div></div>';
@@ -503,21 +519,22 @@ function sheetHtml(){
   var s=getS(sid);var t=s&&s.tracks.find(function(x){return x.id===sheet.tid;});
   if(!t)return '';
   var list=denoms(t);var idx=s.tracks.indexOf(t);var bar=state.settings.bar||0;
-  var n=plateCount(t);var full=n>=MAXP;
+  var n=plateCount(t);var full=n>=maxPlates(t);
   var rm=sheet.confirm?
     '<p class="sub">Remove “'+esc(t.name)+'” from this class?</p><div class="two"><button class="btn ghost" data-act="cancelrm">Keep it</button><button class="btn danger" data-act="rmtrack">Remove</button></div>':
     '<button class="link danger-link" data-act="askrm">Remove this section</button>';
-  var preview='<div class="preview">'+barbell(t,1.35)+'<div><span class="num'+(t.nobar?' dim':'')+'">'+totalText(t)+'</span>'+unitHtml(t)+'</div>'+
+  var preview='<div class="preview">'+barbell(t,1.35)+'<div><span class="num'+(noWt(t)?' dim':'')+'">'+totalText(t)+'</span>'+unitHtml(t)+'</div>'+
     '<span class="sub">'+esc(perSideText(t))+(!t.nobar&&bar>0&&plateList(t).length?' · bar '+fmt(bar):'')+'</span></div>';
-  var plates=t.nobar?'':
-    '<span class="lbl">Plates on each side ('+Math.min(n,99)+' of '+MAXP+')</span>'+
+  var plates=(t.nobar?
+    '<span class="lbl">Weights held ('+Math.min(n,99)+' of '+MAXH+')</span><p class="msg" style="margin:0 0 6px">No bar. Add each weight one at a time, no need for pairs.</p>':
+    '<span class="lbl">Plates on each side ('+Math.min(n,99)+' of '+MAXP+')</span>')+
     list.map(function(d,i){return plRow(t,d,list,i===0,full);}).join('');
   return '<div class="sheet" role="dialog" aria-modal="true" aria-label="Edit '+esc(t.name)+'"><div class="grab"></div><div class="sheet-body">'+
     '<input id="tname" class="field tname" data-field="tname" value="'+esc(t.name)+'" maxlength="40" aria-label="Section name">'+
     preview+
     '<span class="lbl">Equipment</span><div class="seg2">'+
       '<button data-act="setbar" data-v="1" class="'+(t.nobar?'':'on')+'">Bar + plates</button>'+
-      '<button data-act="setbar" data-v="0" class="'+(t.nobar?'on':'')+'">No weights</button></div>'+
+      '<button data-act="setbar" data-v="0" class="'+(t.nobar?'on':'')+'">No bar</button></div>'+
     plates+
     '<span class="lbl">How did it feel?</span>'+diffBtns(t)+
     '<label class="lbl" for="tnote">Note</label><input id="tnote" class="field" data-field="tnote" value="'+esc(t.note)+'" maxlength="80" placeholder="e.g. dumbbells, new tempo">'+
@@ -555,8 +572,8 @@ function curSession(){return sid?getS(sid):null;}
 function curTrack(tid){var s=curSession();return s?s.tracks.find(function(t){return t.id===tid;}):null;}
 function newSession(){
   var last=sorted()[0];
-  var tracks=last?last.tracks.map(function(t){return {id:t.id,name:t.name,plates:JSON.parse(JSON.stringify(t.plates||{})),diff:null,note:t.note||'',nobar:!!t.nobar};}):
-    DEFAULT_TRACKS.map(function(n){return {id:uid(),name:n,plates:{},diff:null,note:'',nobar:false};});
+  var tracks=last?last.tracks.map(function(t){return {id:t.id,name:t.name,plates:JSON.parse(JSON.stringify(t.plates||{})),hold:JSON.parse(JSON.stringify(t.hold||{})),diff:null,note:t.note||'',nobar:!!t.nobar};}):
+    DEFAULT_TRACKS.map(function(n){return {id:uid(),name:n,plates:{},hold:{},diff:null,note:'',nobar:false};});
   var s={id:uid(),date:todayStr(),created:Date.now(),tracks:tracks};
   state.sessions.push(s);persist();return s;
 }
@@ -582,11 +599,11 @@ document.addEventListener('click',function(e){
   else if(a==='diff'&&t){t.diff=t.diff===el.dataset.k?null:el.dataset.k;persist();render();}
   else if((a==='inc'||a==='dec')&&sheet&&s){
     var tr=curTrack(sheet.tid);
-    if(tr&&!tr.nobar){
-      var k=el.dataset.d;
-      if(a==='inc'&&plateCount(tr)>=MAXP)return;
-      var c=Math.max(0,(tr.plates[k]||0)+(a==='inc'?1:-1));
-      if(c===0)delete tr.plates[k];else tr.plates[k]=c;
+    if(tr){
+      var k=el.dataset.d;var m=store(tr);
+      if(a==='inc'&&plateCount(tr)>=maxPlates(tr))return;
+      var c=Math.max(0,(m[k]||0)+(a==='inc'?1:-1));
+      if(c===0)delete m[k];else m[k]=c;
       persist();render();
     }
   }
@@ -596,10 +613,10 @@ document.addEventListener('click',function(e){
   }
   else if(a==='usewas'&&t&&s){
     var lf=lastFor(s,t);
-    if(lf){t.plates=JSON.parse(JSON.stringify(lf.plates||{}));t.nobar=!!lf.nobar;persist();render();}
+    if(lf){t.plates=JSON.parse(JSON.stringify(lf.plates||{}));t.hold=JSON.parse(JSON.stringify(lf.hold||{}));t.nobar=!!lf.nobar;persist();render();}
   }
   else if(a==='addtrack'&&s){
-    var nt={id:uid(),name:'New section',plates:{},diff:null,note:'',nobar:false};
+    var nt={id:uid(),name:'New section',plates:{},hold:{},diff:null,note:'',nobar:false};
     s.tracks.push(nt);persist();sheet={tid:nt.id,confirm:false};render();
     var ni=document.getElementById('tname');if(ni){ni.focus();ni.select();}
   }
